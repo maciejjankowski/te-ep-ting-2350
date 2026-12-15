@@ -450,19 +450,51 @@
       font-size: 12px;
     }
 
+    #add-title {
+      margin: 18px 0 10px;
+      color: #ffac79;
+      font-size: 15px;
+    }
     .add-bar {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, max(110px, 23%)), 1fr));
-      gap: 6px;
-      margin-bottom: 14px;
+      gap: 8px;
     }
     .add-bar button {
       font: 600 12px var(--mono);
-      padding: 10px 6px;
-      justify-content: center;
+      padding: 10px;
+      min-height: 44px;
+      gap: 9px;
+      background: #35251f;
+      border-color: #99512c;
+      color: #ffe4d2;
     }
-    .add-bar button::before { content: "+"; color: var(--orange); }
-    .add-bar button:enabled:hover, .grip:hover {
+    .add-bar button span {
+      display: grid;
+      place-items: center;
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: var(--orange);
+      color: #17191d;
+      font: bold 19px/1 var(--sans);
+    }
+    .add-bar button:disabled {
+      background: transparent;
+      color: var(--muted);
+      border-color: var(--border);
+      opacity: 1;
+    }
+    .add-bar button:disabled span {
+      background: #373c45;
+      color: inherit;
+      font-size: 14px;
+    }
+    .add-bar button:enabled:hover, .add-bar button:focus-visible {
+      background: #57321f;
+      border-color: var(--orange);
+    }
+    .grip:hover {
       background: var(--orange-dim);
       border-color: var(--orange);
     }
@@ -1311,19 +1343,6 @@
                   <h2 className="card-title">{en ? "DSP chain" : "Łańcuch DSP"} ({currentPreset.list.length})</h2>
                 </div>
 
-                <div className="add-bar" role="group" aria-label={en ? "Add effect" : "Dodaj efekt"}>
-                  {Object.keys(EFFECT_SPECS).map(effect => {
-                    const used = SINGLE_EFFECTS.has(effect) && currentPreset.list.some(b => b.effect === effect);
-                    return (
-                      <button key={effect} disabled={used} onClick={() => addBlock(effect)}
-                        title={used ? (en ? "Only one per preset" : "Tylko jeden na preset")
-                          : (en ? "Append to chain" : "Dodaj na końcu łańcucha")}>
-                        {effect}
-                      </button>
-                    );
-                  })}
-                </div>
-
                 {currentPreset.list.map((blk, rowIdx) => {
                   const spec = EFFECT_SPECS[blk.effect] || EFFECT_SPECS.SAMPLE;
                   return (
@@ -1360,7 +1379,20 @@
                     </div>
                   );
                 })}
-
+                <h3 id="add-title">{en ? "Add a block to the chain" : "Dodaj blok do łańcucha"}</h3>
+                <div className="add-bar" role="group" aria-labelledby="add-title">
+                  {Object.keys(EFFECT_SPECS).map(effect => {
+                    const used = SINGLE_EFFECTS.has(effect) && currentPreset.list.some(b => b.effect === effect);
+                    return (
+                      <button key={effect} disabled={used} onClick={() => addBlock(effect)}
+                        title={used ? (en ? "Only one per preset" : "Tylko jeden na preset")
+                          : (en ? "Append to chain" : "Dodaj na końcu łańcucha")}>
+                        <span aria-hidden="true">{used ? "✓" : "+"}</span>
+                        {effect}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="card">

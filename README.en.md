@@ -16,7 +16,7 @@ Edit your EP-2350 Ting’s `config.json` in a browser. Build an effects chain, a
 4. Select a slot and drag a knob up or down. Hold **Shift** for fine adjustments or use the arrow keys. Double-click to restore the effect’s default value for that parameter.
 5. Review the validation messages and click **Download config.json**. Save your changes before switching banks, as loading another bank replaces all four presets.
 
-Click an effect above the DSP chain to append a block. Drag its six-dot handle to reorder it, or focus the handle with Tab and press ↑ or ↓. Modulation assignments follow the block.
+Click an effect below the DSP chain to append a block. Drag its six-dot handle to reorder it, or focus the handle with Tab and press ↑ or ↓. Modulation assignments follow the block.
 
 ## Official Teenage Engineering resources
 
