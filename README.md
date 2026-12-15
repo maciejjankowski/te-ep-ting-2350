@@ -1,3 +1,5 @@
+[English](README.en.md) · **Polski**
+
 # EP-2350 Ting · Config Studio
 
 Przeglądarkowy edytor `config.json` dla EP-2350 Ting. Ułóż łańcuch efektów, przypisz modulacje i obserwuj zmiany w podglądzie JSON. Jeden bank mieści cztery presety.
@@ -7,7 +9,7 @@ Przeglądarkowy edytor `config.json` dla EP-2350 Ting. Ułóż łańcuch efektó
 ## Pierwszy bank w minutę
 
 1. Pobierz [ZIP projektu](https://github.com/maciejjankowski/te-ep-ting-2350/archive/refs/heads/main.zip), rozpakuj i otwórz `index.html` w przeglądarce. Nie trzeba instalować aplikacji. Do załadowania Reacta i Babela z CDN potrzebny jest internet.
-2. Wybierz **Night Shift**, **Dub & TV Gangster** lub **Factory ROM**. Możesz też otworzyć własny plik przez **Wczytaj JSON**.
+2. Przycisk **English** zmienia język bez utraty ustawień. Wybierz **Night Shift**, **Dub & TV Gangster** lub **Factory ROM**. Możesz też otworzyć własny plik przez **Wczytaj JSON**.
 3. Wybierz slot i przeciągnij gałkę w górę lub w dół. Przytrzymaj **Shift** do precyzyjnej regulacji. Działają też strzałki. Dwuklik przywraca domyślną wartość parametru efektu.
 4. Sprawdź komunikaty walidacji i kliknij **Pobierz config.json**. Zapisz zmiany przed przełączeniem banku, bo nowy bank zastępuje cały zestaw.
 

@@ -869,7 +869,7 @@
       ]
     });
 
-    function Knob({ spec, value, initial, onChange }) {
+    function Knob({ en, spec, value, initial, onChange }) {
       const { min, max, step, key } = spec;
       const drag = React.useRef(null);
       const arc = 270 * (value - min) / (max - min);
@@ -889,7 +889,7 @@
         onChange(Number((Math.round(d.value / step) * step).toFixed(2)));
       }
       return (
-        <div className="dial" title="Przeciągnij pionowo · Shift: krok po kroku · Dwuklik: reset">
+        <div className="dial" title={en ? "Drag vertically · Shift for fine control · Double-click to reset" : "Przeciągnij pionowo · Shift: krok po kroku · Dwuklik: reset"}>
           <span>{key}</span>
           <div className="knob" style={{ "--arc": arc + "deg" }}>
             <input type="range" aria-label={key} min={min} max={max} step={step}
@@ -904,6 +904,11 @@
     }
 
     function App() {
+      const [en, setEnglish] = useState(() => new URLSearchParams(location.search).get("lang") === "en");
+      React.useEffect(() => {
+        document.documentElement.lang = en ? "en" : "pl";
+      }, [en]);
+
       const [config, setConfig] = useState(() => cloneState(PRESET_DUB_GANGSTER));
       const [activeSlot, setActiveSlot] = useState(0);
       const [newEffectType, setNewEffectType] = useState("DELAY");
@@ -923,14 +928,14 @@
         config.presets.forEach((p, idx) => {
           const hasSample = p.list.some((b) => b.effect === "SAMPLE");
           if (!hasSample) {
-            warnings.push(`Preset #${idx + 1} (${p.name}): brak bloku SAMPLE — ścieżka samplera może być wyciszona.`);
+            warnings.push(en ? `Preset #${idx + 1} (${p.name}) has no SAMPLE block. The sampler may be muted.` : `Preset #${idx + 1} (${p.name}): brak bloku SAMPLE — ścieżka samplera może być wyciszona.`);
           }
 
           const seenSingle = new Set();
           p.list.forEach((b, rIdx) => {
             if (SINGLE_EFFECTS.has(b.effect)) {
               if (seenSingle.has(b.effect)) {
-                errors.push(`Preset #${idx + 1} (${p.name}): zduplikowany blok ${b.effect} w wierszu ${rIdx}. Firmware obsługuje max 1 taki blok na preset.`);
+                errors.push(en ? `Preset #${idx + 1} (${p.name}) has a duplicate ${b.effect} block in row ${rIdx}. The firmware allows only one per preset.` : `Preset #${idx + 1} (${p.name}): zduplikowany blok ${b.effect} w wierszu ${rIdx}. Firmware obsługuje max 1 taki blok na preset.`);
               }
               seenSingle.add(b.effect);
             }
@@ -939,18 +944,18 @@
           ["handle", "shake", "lfo"].forEach((mKey) => {
             const m = p[mKey];
             if (m && (m.row < 0 || m.row >= p.list.length)) {
-              errors.push(`Preset #${idx + 1} (${p.name}): modulacja ${mKey.toUpperCase()} wskazuje na nieistniejący wiersz ${m.row}.`);
+              errors.push(en ? `Preset #${idx + 1} (${p.name}) uses ${mKey.toUpperCase()} modulation on missing row ${m.row}.` : `Preset #${idx + 1} (${p.name}): modulacja ${mKey.toUpperCase()} wskazuje na nieistniejący wiersz ${m.row}.`);
             }
           });
         });
 
         const totalKb = (config.samples || []).reduce((acc, s) => acc + (Number(s.sizeKb) || 0), 0);
         if (totalKb > 1024) {
-          errors.push(`Łączny rozmiar sampli (${totalKb} KB) przekracza limit 1024 KB (1 MB) woluminu TINGDISK.`);
+          errors.push(en ? `Total sample size (${totalKb} KB) exceeds the TINGDISK limit of 1024 KB (1 MB).` : `Łączny rozmiar sampli (${totalKb} KB) przekracza limit 1024 KB (1 MB) woluminu TINGDISK.`);
         }
 
         return { errors, warnings, totalKb };
-      }, [config]);
+      }, [config, en]);
 
       const jsonText = useMemo(() => {
         return JSON.stringify(buildExportJson(config), null, 2);
@@ -959,7 +964,7 @@
       const loadTemplate = (tpl, label) => {
         setConfig(cloneState(tpl));
         setActiveSlot(0);
-        notify(`Załadowano: ${label}`);
+        notify(en ? `Loaded ${label}` : `Załadowano: ${label}`);
       };
 
       const handleImportFile = (e) => {
@@ -972,9 +977,9 @@
             const normalized = normalizeConfig(parsed);
             setConfig(normalized);
             setActiveSlot(0);
-            notify(`Wczytano plik: ${file.name}`);
+            notify(en ? `Imported ${file.name}` : `Wczytano plik: ${file.name}`);
           } catch (err) {
-            alert("Błąd parsowania JSON: " + err.message);
+            alert((en ? "Could not parse JSON: " : "Błąd parsowania JSON: ") + err.message);
           }
         };
         reader.readAsText(file);
@@ -989,15 +994,15 @@
         a.download = "config.json";
         a.click();
         URL.revokeObjectURL(url);
-        notify("Pobrano config.json");
+        notify(en ? "Downloaded config.json" : "Pobrano config.json");
       };
 
       const handleCopy = async () => {
         try {
           await navigator.clipboard.writeText(jsonText);
-          notify("Skopiowano JSON do schowka");
+          notify(en ? "Copied JSON to clipboard" : "Skopiowano JSON do schowka");
         } catch {
-          notify("Nie udało się skopiować");
+          notify(en ? "Could not copy JSON" : "Nie udało się skopiować");
         }
       };
 
@@ -1110,11 +1115,15 @@
               <span className="badge-ep">EP-2350 TING</span>
               <div>
                 <h1>Config Studio</h1>
-                <p>Edytor config.json</p>
+                <p>{en ? "config.json editor" : "Edytor config.json"}</p>
               </div>
             </div>
 
             <div className="actions">
+              <button lang={en ? "pl" : "en"} onClick={() => {
+                setToast("");
+                setEnglish(!en);
+              }}>{en ? "Polski" : "English"}</button>
               {toast && <span className="status-toast">✓ {toast}</span>}
               <button
                 className="green" onClick={() => loadTemplate(NIGHT_SHIFT, "Night Shift")}>
@@ -1131,7 +1140,7 @@
                 Factory ROM
               </button>
               <label className="btn-label">
-                Wczytaj JSON
+                {en ? "Import JSON" : "Wczytaj JSON"}
                 <input
                   type="file"
                   accept=".json,application/json"
@@ -1139,9 +1148,9 @@
                   style={{ display: "none" }}
                 />
               </label>
-              <button onClick={handleCopy}>Kopiuj JSON</button>
+              <button onClick={handleCopy}>{en ? "Copy JSON" : "Kopiuj JSON"}</button>
               <button className="primary" onClick={handleDownload}>
-                Pobierz config.json
+                {en ? "Download config.json" : "Pobierz config.json"}
               </button>
             </div>
           </header>
@@ -1150,11 +1159,11 @@
             <div>
               <div className="card">
                 <div className="card-header">
-                  <h2 className="card-title">Bank presetów</h2>
+                  <h2 className="card-title">{en ? "Preset bank" : "Bank presetów"}</h2>
                 </div>
 
                 <div className="field-row">
-                  <label htmlFor="pack-name">Nazwa pakietu</label>
+                  <label htmlFor="pack-name">{en ? "Bank name" : "Nazwa pakietu"}</label>
                   <input
                     id="pack-name"
                     type="text"
@@ -1177,7 +1186,7 @@
                 </div>
 
                 <div className="field-row">
-                  <label htmlFor="preset-name">Nazwa presetu</label>
+                  <label htmlFor="preset-name">{en ? "Preset name" : "Nazwa presetu"}</label>
                   <input
                     id="preset-name"
                     type="text"
@@ -1194,7 +1203,7 @@
 
               <div className="card">
                 <div className="card-header">
-                  <h2 className="card-title">Łańcuch DSP ({currentPreset.list.length} bloków)</h2>
+                  <h2 className="card-title">{en ? "DSP chain" : "Łańcuch DSP"} ({currentPreset.list.length})</h2>
                 </div>
 
                 {currentPreset.list.map((blk, rowIdx) => {
@@ -1210,14 +1219,14 @@
                           <button
                             onClick={() => moveBlock(rowIdx, -1)}
                             disabled={rowIdx === 0}
-                            title="W górę"
+                            title={en ? "Move up" : "W górę"}
                           >
                             ↑
                           </button>
                           <button
                             onClick={() => moveBlock(rowIdx, 1)}
                             disabled={rowIdx === currentPreset.list.length - 1}
-                            title="W dół"
+                            title={en ? "Move down" : "W dół"}
                           >
                             ↓
                           </button>
@@ -1225,7 +1234,7 @@
                             className="danger"
                             onClick={() => removeBlock(rowIdx)}
                             disabled={currentPreset.list.length <= 1}
-                            title="Usuń blok"
+                            title={en ? "Remove block" : "Usuń blok"}
                           >
                             ✕
                           </button>
@@ -1236,7 +1245,7 @@
                         {spec.params.map((pSpec) => {
                           const val = blk[pSpec.key] ?? spec.defaults[pSpec.key];
                           return (
-                            <Knob key={pSpec.key} spec={pSpec} value={val}
+                            <Knob en={en} key={pSpec.key} spec={pSpec} value={val}
                               initial={spec.defaults[pSpec.key]}
                               onChange={v => updateParam(rowIdx, pSpec.key, v)} />
                           );
@@ -1258,13 +1267,13 @@
                       </option>
                     ))}
                   </select>
-                  <button onClick={() => addBlock(newEffectType)}>+ Dodaj blok do łańcucha</button>
+                  <button onClick={() => addBlock(newEffectType)}>{en ? "+ Add block to chain" : "+ Dodaj blok do łańcucha"}</button>
                 </div>
               </div>
 
               <div className="card">
                 <div className="card-header">
-                  <h2 className="card-title">Modulacje: Handle, Shake &amp; LFO</h2>
+                  <h2 className="card-title">{en ? "Modulation · Handle, Shake & LFO" : "Modulacje: Handle, Shake & LFO"}</h2>
                 </div>
 
                 <div className="mod-grid">
@@ -1280,16 +1289,16 @@
                         <h4>
                           <span>{mKey.toUpperCase()}</span>
                           <button onClick={() => toggleMod(mKey, isLfo)}>
-                            {mod ? "Wyłącz" : "Włącz"}
+                            {mod ? (en ? "Disable" : "Wyłącz") : (en ? "Enable" : "Włącz")}
                           </button>
                         </h4>
 
                         {!mod ? (
-                          <div style={{ fontSize: 12, color: "var(--muted)" }}>Nieaktywna</div>
+                          <div style={{ fontSize: 12, color: "var(--muted)" }}>{en ? "Inactive" : "Nieaktywna"}</div>
                         ) : (
                           <>
                             <div className="mod-field">
-                              <label>Wiersz (row)</label>
+                              <label>{en ? "Row" : "Wiersz (row)"}</label>
                               <select
                                 value={mod.row}
                                 onChange={(e) => updateModField(mKey, "row", e.target.value)}
@@ -1303,7 +1312,7 @@
                             </div>
 
                             <div className="mod-field">
-                              <label>Parametr (param)</label>
+                              <label>{en ? "Parameter" : "Parametr (param)"}</label>
                               <select
                                 value={mod.param}
                                 onChange={(e) => updateModField(mKey, "param", e.target.value)}
@@ -1317,7 +1326,7 @@
                             </div>
 
                             <div className="mod-field">
-                              <label>Głębia (depth): {mod.depth}</label>
+                              <label>{en ? "Depth" : "Głębia (depth)"}: {mod.depth}</label>
                               <input
                                 type="number"
                                 step="0.01"
@@ -1329,7 +1338,7 @@
                             {isLfo && (
                               <>
                                 <div className="mod-field">
-                                  <label>Kształt (shape)</label>
+                                  <label>{en ? "Shape" : "Kształt (shape)"}</label>
                                   <select
                                     value={mod.shape}
                                     onChange={(e) => updateModField(mKey, "shape", e.target.value)}
@@ -1341,7 +1350,7 @@
                                   </select>
                                 </div>
                                 <div className="mod-field">
-                                  <label>Szybkość (speed): {mod.speed}</label>
+                                  <label>{en ? "Speed" : "Szybkość (speed)"}: {mod.speed}</label>
                                   <input
                                     type="number"
                                     step="0.1"
@@ -1350,7 +1359,7 @@
                                   />
                                 </div>
                                 <div className="mod-field">
-                                  <label>Faza (phase): {mod.phase}</label>
+                                  <label>{en ? "Phase" : "Faza (phase)"}: {mod.phase}</label>
                                   <input
                                     type="number"
                                     step="0.05"
@@ -1372,7 +1381,7 @@
             <div>
               <div className="card">
                 <div className="card-header">
-                  <h2 className="card-title">Walidacja Firmware</h2>
+                  <h2 className="card-title">{en ? "Firmware validation" : "Walidacja Firmware"}</h2>
                   <span style={{ fontFamily: "var(--mono)", fontSize: 12, color: "var(--muted)" }}>
                     WAV: {validation.totalKb} / 1024 KB
                   </span>
@@ -1386,23 +1395,23 @@
                     <div key={i} className="alert warn">! {w}</div>
                   ))}
                   {validation.errors.length === 0 && validation.warnings.length === 0 && (
-                    <div className="alert ok">✓ Konfiguracja zgodna z regułami EP-2350 Ting</div>
+                    <div className="alert ok">✓ {en ? "Configuration passes the EP-2350 Ting checks" : "Konfiguracja zgodna z regułami EP-2350 Ting"}</div>
                   )}
                 </div>
 
                 <div className="card-header" style={{ marginTop: 14 }}>
-                  <h2 className="card-title">Sample WAV (Opcjonalnie • Max 4)</h2>
+                  <h2 className="card-title">{en ? "WAV samples (optional, up to 4)" : "Sample WAV (Opcjonalnie • Max 4)"}</h2>
                   <button
                     onClick={addSampleSlot}
                     disabled={(config.samples || []).length >= 4}
                   >
-                    + Slot WAV
+                    {en ? "+ WAV slot" : "+ Slot WAV"}
                   </button>
                 </div>
 
                 {(!config.samples || config.samples.length === 0) ? (
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                    Brak sekcji <code>samples</code> w JSON — Ting użyje fabrycznych sampli z ROM.
+                    {en ? "No " : "Brak sekcji "}<code>samples</code>{en ? " section in the JSON file. Ting will use its built-in ROM samples." : " w JSON — Ting użyje fabrycznych sampli z ROM."}
                   </div>
                 ) : (
                   config.samples.map((s, idx) => (
@@ -1410,12 +1419,12 @@
                       <div className="sample-top">
                         <span>SLOT {idx + 1}</span>
                         <button className="danger" onClick={() => removeSampleSlot(idx)}>
-                          Usuń
+                          {en ? "Remove" : "Usuń"}
                         </button>
                       </div>
                       <div className="params-grid">
                         <div className="mod-field">
-                          <label>Plik</label>
+                          <label>{en ? "File" : "Plik"}</label>
                           <input
                             type="text"
                             value={s.file}
@@ -1423,7 +1432,7 @@
                           />
                         </div>
                         <div className="mod-field">
-                          <label>Tryb</label>
+                          <label>{en ? "Mode" : "Tryb"}</label>
                           <select
                             value={s.mode}
                             onChange={(e) => updateSampleSlot(idx, "mode", e.target.value)}
@@ -1434,7 +1443,7 @@
                           </select>
                         </div>
                         <div className="mod-field">
-                          <label>Rozmiar symulowany (KB)</label>
+                          <label>{en ? "Estimated size (KB)" : "Rozmiar symulowany (KB)"}</label>
                           <input
                             type="number"
                             value={s.sizeKb}
@@ -1449,7 +1458,7 @@
 
               <div className="card">
                 <div className="card-header">
-                  <h2 className="card-title">Podgląd config.json</h2>
+                  <h2 className="card-title">{en ? "config.json preview" : "Podgląd config.json"}</h2>
                 </div>
                 <pre className="json-out">{jsonText}</pre>
               </div>
