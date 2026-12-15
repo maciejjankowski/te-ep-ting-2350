@@ -2,6 +2,8 @@
 
 # EP-2350 Ting · Config Studio
 
+**[Otwórz edytor online](https://maciejjankowski.com/fun-and-games/instruments/ting/)**
+
 Przeglądarkowy edytor `config.json` dla EP-2350 Ting. Ułóż łańcuch efektów, przypisz modulacje i obserwuj zmiany w podglądzie JSON. Jeden bank mieści cztery presety.
 
 ![Edytor z otwartym presetem Tape Trail, gałkami efektu Delay i podglądem JSON](docs/editor.png)

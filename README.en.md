@@ -2,6 +2,8 @@
 
 # EP-2350 Ting · Config Studio
 
+**[Open the web editor](https://maciejjankowski.com/fun-and-games/instruments/ting/)**
+
 Edit your EP-2350 Ting’s `config.json` in a browser. Build an effects chain, assign modulation and watch the JSON preview update as you turn the knobs. Each bank holds four presets.
 
 ![Tape Trail in Config Studio with Delay knobs and a live JSON preview](docs/editor-en.png)
