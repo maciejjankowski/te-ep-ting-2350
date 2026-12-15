@@ -13,6 +13,12 @@ Przeglądarkowy edytor `config.json` dla EP-2350 Ting. Ułóż łańcuch efektó
 3. Wybierz slot i przeciągnij gałkę w górę lub w dół. Przytrzymaj **Shift** do precyzyjnej regulacji. Działają też strzałki. Dwuklik przywraca domyślną wartość parametru efektu.
 4. Sprawdź komunikaty walidacji i kliknij **Pobierz config.json**. Zapisz zmiany przed przełączeniem banku, bo nowy bank zastępuje cały zestaw.
 
+## Oficjalne materiały Teenage Engineering
+
+- [Strona produktu EP-2350 Ting](https://teenage.engineering/store/ep-2350-ting)
+- [Paczki presetów i sampli oraz instrukcja instalacji](https://teenage.engineering/downloads/ep-2350/sound-packs)
+- Presety FX (ZIP) · [Radio](https://teenage.engineering/_img/6932f5aee678a840cb2a2510_original.zip) · [Mysterious](https://teenage.engineering/_img/6932f5dbb498744324998672_original.zip) · [Dub](https://teenage.engineering/_img/6932f608854b3640cbcd556c_original.zip)
+
 ## Night Shift
 
 [Bank czterech presetów w JSON](presets/night-shift.json) korzysta z fabrycznych sampli. Na początek wybierz **Tape Trail** i porusz uchwytem, żeby zmienić liczbę powtórek echa.
