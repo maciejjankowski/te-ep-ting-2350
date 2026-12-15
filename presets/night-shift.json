@@ -1,0 +1,115 @@
+{
+  "name": "NIGHT SHIFT",
+  "presets": [
+    {
+      "pos": 0,
+      "name": "TAPE TRAIL",
+      "list": [
+        {
+          "effect": "SAMPLE",
+          "level": 0.85
+        },
+        {
+          "effect": "DELAY",
+          "time": 0.42,
+          "echo": 0.56,
+          "lowpass-cutoff": 0.34,
+          "highpass-cutoff": 0.15,
+          "dry-level": 1,
+          "wet-level": 0.44,
+          "cross-feed": 0.72
+        }
+      ],
+      "handle": {
+        "row": 1,
+        "param": "echo",
+        "depth": 0.32
+      }
+    },
+    {
+      "pos": 1,
+      "name": "SUB ROOM",
+      "list": [
+        {
+          "effect": "SAMPLE",
+          "level": 0.75
+        },
+        {
+          "effect": "HARMONY",
+          "pitch": 0.5,
+          "dry-level": 0.55
+        },
+        {
+          "effect": "REVERB",
+          "time": 0.32,
+          "spring-mix": 0.1,
+          "highpass-cutoff": 0.2,
+          "dry-level": 1,
+          "wet-level": 0.24
+        }
+      ],
+      "handle": {
+        "row": 2,
+        "param": "time",
+        "depth": 0.5
+      }
+    },
+    {
+      "pos": 2,
+      "name": "AM RADIO",
+      "list": [
+        {
+          "effect": "SAMPLE",
+          "level": 0.7
+        },
+        {
+          "effect": "HIGHPASS",
+          "cutoff": 0.28
+        },
+        {
+          "effect": "DIST",
+          "amount": 9,
+          "mix": 0.46,
+          "lowpass-cutoff": 0.42,
+          "highpass-cutoff": 0.2
+        },
+        {
+          "effect": "LOWPASS",
+          "cutoff": 0.48
+        }
+      ],
+      "handle": {
+        "row": 2,
+        "param": "mix",
+        "depth": 0.5
+      }
+    },
+    {
+      "pos": 3,
+      "name": "TIN MOON",
+      "list": [
+        {
+          "effect": "SAMPLE",
+          "level": 0.8
+        },
+        {
+          "effect": "SSB",
+          "frequency": -48
+        },
+        {
+          "effect": "REVERB",
+          "time": 0.84,
+          "spring-mix": 0.76,
+          "highpass-cutoff": 0.2,
+          "dry-level": 1,
+          "wet-level": 0.48
+        }
+      ],
+      "handle": {
+        "row": 1,
+        "param": "frequency",
+        "depth": 180
+      }
+    }
+  ]
+}
