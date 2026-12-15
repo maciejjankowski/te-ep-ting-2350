@@ -451,10 +451,35 @@
     }
 
     .add-bar {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 8px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, max(110px, 23%)), 1fr));
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .add-bar button {
+      font: 600 12px var(--mono);
+      padding: 10px 6px;
+      justify-content: center;
+    }
+    .add-bar button::before { content: "+"; color: var(--orange); }
+    .add-bar button:enabled:hover, .grip:hover {
+      background: var(--orange-dim);
+      border-color: var(--orange);
+    }
+    .grip {
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      padding: 7px 12px;
+      background: #17191d;
+    }
+    .grip:active { cursor: grabbing; }
+    .effect-card.dragging { opacity: .48; }
+    .drop-before { box-shadow: 0 -4px var(--orange); }
+    .drop-after { box-shadow: 0 4px var(--orange); }
+    @media (max-width: 480px) {
+      .app { padding: 10px; }
+      .effect-badge { gap: 5px; }
     }
 
     .status-toast {
@@ -903,6 +928,89 @@
       );
     }
 
+    function Grip({ en, row, effect, count, move }) {
+      const session = React.useRef(null);
+      const hint = en ? "Drag or use ↑ ↓ to reorder" : "Przeciągnij lub użyj ↑ ↓, aby zmienić kolejność";
+
+      function finish(commit, y) {
+        const d = session.current;
+        if (!d) return;
+        if (commit) {
+          d.y = y;
+          d.updateTarget();
+        }
+        session.current = null;
+        cancelAnimationFrame(d.frame);
+        d.card.classList.remove("dragging");
+        d.marker?.classList.remove("drop-before", "drop-after");
+        if (commit && d.target !== row) move(row, d.target);
+      }
+      React.useEffect(() => () => finish(false), []);
+
+      function start(e) {
+        if (!e.isPrimary || e.button !== 0 || session.current) return;
+        const handle = e.currentTarget;
+        handle.setPointerCapture(e.pointerId);
+        const card = handle.closest(".effect-card");
+        const others = [...card.parentElement.querySelectorAll(".effect-card")].filter(c => c !== card);
+        const d = session.current = { card, target: row, y: e.clientY, id: e.pointerId };
+        const origin = d.y;
+
+        d.updateTarget = () => {
+          if (d.started || Math.abs(d.y - origin) > 4) {
+            d.started = true;
+            card.classList.add("dragging");
+            const next = others.findIndex((el, index) => {
+              const rect = el.getBoundingClientRect();
+              return d.y < (index < row ? rect.bottom - 8 : rect.top + 8);
+            });
+            const target = next === -1 ? others.length : next;
+            if (target !== d.target) {
+              d.marker?.classList.remove("drop-before", "drop-after");
+              d.target = target;
+              if (target !== row) {
+                d.marker = others[target < row ? target : target - 1];
+                d.marker.classList.add(target < row ? "drop-before" : "drop-after");
+              }
+            }
+          }
+        };
+        function tick() {
+          d.updateTarget();
+          if (d.started && d.y < 48) window.scrollBy(0, -10);
+          if (d.started && d.y > innerHeight - 48) window.scrollBy(0, 10);
+          d.frame = requestAnimationFrame(tick);
+        }
+        tick();
+      }
+      function keyDown(e) {
+        if (e.key === "Escape") finish(false);
+        if (session.current || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
+        e.preventDefault();
+        const target = row + (e.key === "ArrowUp" ? -1 : 1);
+        if (target < 0 || target >= count) return;
+        const chain = e.currentTarget.closest(".effect-card").parentElement;
+        move(row, target);
+        requestAnimationFrame(() => chain.querySelectorAll(".grip")[target]?.focus());
+      }
+      return (
+        <button className="grip" disabled={count < 2} title={hint}
+          aria-label={effect + " · " + hint} onKeyDown={keyDown}
+          onPointerDown={start}
+          onPointerMove={e => {
+            if (session.current?.id === e.pointerId) session.current.y = e.clientY;
+          }}
+          onPointerUp={e => {
+            if (session.current?.id === e.pointerId) finish(true, e.clientY);
+          }}
+          onLostPointerCapture={() => finish(false)}>
+          <svg width="12" height="20" viewBox="0 0 12 20" fill="currentColor" aria-hidden="true">
+            {[3, 10, 17].map(y => <g key={y}><circle cx="3" cy={y} r="1.8"/><circle cx="9" cy={y} r="1.8"/></g>)}
+          </svg>
+        </button>
+      );
+    }
+
     function App() {
       const [en, setEnglish] = useState(() => new URLSearchParams(location.search).get("lang") === "en");
       React.useEffect(() => {
@@ -911,7 +1019,6 @@
 
       const [config, setConfig] = useState(() => cloneState(PRESET_DUB_GANGSTER));
       const [activeSlot, setActiveSlot] = useState(0);
-      const [newEffectType, setNewEffectType] = useState("DELAY");
       const [toast, setToast] = useState("");
 
       const notify = (msg) => {
@@ -1023,21 +1130,19 @@
         });
       };
 
-      const removeBlock = (rowIdx) => {
+      // Modulation rows must follow their original blocks, even for repeated effects.
+      const editOrder = (from, to = null) => {
         updatePreset(activeSlot, (p) => {
           if (p.list.length <= 1) return p;
-          p.list.splice(rowIdx, 1);
-          return p;
-        });
-      };
-
-      const moveBlock = (rowIdx, dir) => {
-        const target = rowIdx + dir;
-        updatePreset(activeSlot, (p) => {
-          if (target < 0 || target >= p.list.length) return p;
-          const temp = p.list[rowIdx];
-          p.list[rowIdx] = p.list[target];
-          p.list[target] = temp;
+          const original = p.list.slice();
+          const [block] = p.list.splice(from, 1);
+          if (to !== null) p.list.splice(to, 0, block);
+          for (const key of ["handle", "shake", "lfo"]) {
+            if (!p[key]) continue;
+            const row = p.list.indexOf(original[p[key].row]);
+            if (row === -1) p[key] = null;
+            else p[key].row = row;
+          }
           return p;
         });
       };
@@ -1206,33 +1311,34 @@
                   <h2 className="card-title">{en ? "DSP chain" : "Łańcuch DSP"} ({currentPreset.list.length})</h2>
                 </div>
 
+                <div className="add-bar" role="group" aria-label={en ? "Add effect" : "Dodaj efekt"}>
+                  {Object.keys(EFFECT_SPECS).map(effect => {
+                    const used = SINGLE_EFFECTS.has(effect) && currentPreset.list.some(b => b.effect === effect);
+                    return (
+                      <button key={effect} disabled={used} onClick={() => addBlock(effect)}
+                        title={used ? (en ? "Only one per preset" : "Tylko jeden na preset")
+                          : (en ? "Append to chain" : "Dodaj na końcu łańcucha")}>
+                        {effect}
+                      </button>
+                    );
+                  })}
+                </div>
+
                 {currentPreset.list.map((blk, rowIdx) => {
                   const spec = EFFECT_SPECS[blk.effect] || EFFECT_SPECS.SAMPLE;
                   return (
                     <div key={`${activeSlot}-${rowIdx}-${blk.effect}`} className="effect-card">
                       <div className="effect-top">
                         <div className="effect-badge">
+                          <Grip en={en} row={rowIdx} effect={blk.effect}
+                            count={currentPreset.list.length} move={editOrder} />
                           <span className="row-pill">row {rowIdx}</span>
                           <span>{blk.effect}</span>
                         </div>
                         <div className="effect-controls">
                           <button
-                            onClick={() => moveBlock(rowIdx, -1)}
-                            disabled={rowIdx === 0}
-                            title={en ? "Move up" : "W górę"}
-                          >
-                            ↑
-                          </button>
-                          <button
-                            onClick={() => moveBlock(rowIdx, 1)}
-                            disabled={rowIdx === currentPreset.list.length - 1}
-                            title={en ? "Move down" : "W dół"}
-                          >
-                            ↓
-                          </button>
-                          <button
                             className="danger"
-                            onClick={() => removeBlock(rowIdx)}
+                            onClick={() => editOrder(rowIdx)}
                             disabled={currentPreset.list.length <= 1}
                             title={en ? "Remove block" : "Usuń blok"}
                           >
@@ -1255,20 +1361,6 @@
                   );
                 })}
 
-                <div className="add-bar">
-                  <select
-                    value={newEffectType}
-                    onChange={(e) => setNewEffectType(e.target.value)}
-                    style={{ maxWidth: 200 }}
-                  >
-                    {Object.keys(EFFECT_SPECS).map((k) => (
-                      <option key={k} value={k}>
-                        {k}
-                      </option>
-                    ))}
-                  </select>
-                  <button onClick={() => addBlock(newEffectType)}>{en ? "+ Add block to chain" : "+ Dodaj blok do łańcucha"}</button>
-                </div>
               </div>
 
               <div className="card">

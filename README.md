@@ -15,6 +15,8 @@ Przeglądarkowy edytor `config.json` dla EP-2350 Ting. Ułóż łańcuch efektó
 3. Wybierz slot i przeciągnij gałkę w górę lub w dół. Przytrzymaj **Shift** do precyzyjnej regulacji. Działają też strzałki. Dwuklik przywraca domyślną wartość parametru efektu.
 4. Sprawdź komunikaty walidacji i kliknij **Pobierz config.json**. Zapisz zmiany przed przełączeniem banku, bo nowy bank zastępuje cały zestaw.
 
+Kliknij przycisk efektu nad łańcuchem DSP, żeby dodać blok na końcu. Przeciągnij uchwyt z sześcioma kropkami, żeby zmienić kolejność, lub wybierz go klawiszem Tab i użyj strzałek ↑ ↓. Modulacje przesuwają się razem z blokiem.
+
 ## Oficjalne materiały Teenage Engineering
 
 - [Strona produktu EP-2350 Ting](https://teenage.engineering/store/ep-2350-ting)
